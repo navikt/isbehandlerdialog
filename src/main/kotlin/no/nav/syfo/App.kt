@@ -164,12 +164,10 @@ fun main() {
                     ),
                 )
             }
-        }
-    )
-
-    Runtime.getRuntime().addShutdownHook(
-        Thread {
-            applicationState.ready = false
+            monitor.subscribe(ApplicationStopping) {
+                applicationState.ready = false
+                logger.info("Application is stopping")
+            }
         }
     )
 
