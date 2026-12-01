@@ -11,7 +11,7 @@ import no.nav.syfo.util.*
 import org.apache.hc.client5.http.impl.routing.SystemDefaultRoutePlanner
 import java.net.ProxySelector
 
-private const val VEDLEGG_MAX_STRING_LENGTH = 50 * 1024 * 1024
+private const val VEDLEGG_MAX_STRING_LENGTH = 30 * 1024 * 1024
 
 val commonConfig: HttpClientConfig<out HttpClientEngineConfig>.() -> Unit = {
     install(ContentNegotiation) {
