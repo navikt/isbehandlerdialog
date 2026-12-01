@@ -8,13 +8,13 @@ import io.ktor.http.*
 import no.nav.syfo.application.IPadm2Client
 import no.nav.syfo.infrastructure.client.ClientEnvironment
 import no.nav.syfo.infrastructure.client.azuread.AzureAdClient
-import no.nav.syfo.infrastructure.client.httpClientDefault
+import no.nav.syfo.infrastructure.client.httpClientVedlegg
 import no.nav.syfo.util.bearerHeader
 
 class Padm2Client(
     private val azureAdClient: AzureAdClient,
     private val clientEnvironment: ClientEnvironment,
-    private val httpClient: HttpClient = httpClientDefault(),
+    private val httpClient: HttpClient = httpClientVedlegg(),
 ) : IPadm2Client {
     private val hentVedleggUrl = "${clientEnvironment.baseUrl}$HENT_VEDLEGG_PATH"
 
