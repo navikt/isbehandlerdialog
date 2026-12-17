@@ -153,8 +153,8 @@ class MeldingApiGetTest {
                     val respons = response.body<MeldingResponseDTO>()
                     val message = respons.conversations.values.first().first()
                     assertNotNull(message.status)
-                    assertEquals(MeldingStatusType.AVVIST, message.status?.type)
-                    assertEquals("Melding avvist", message.status?.tekst)
+                    assertEquals(MeldingStatusType.AVVIST, message.status.type)
+                    assertEquals("Melding avvist", message.status.tekst)
                 }
             }
 
