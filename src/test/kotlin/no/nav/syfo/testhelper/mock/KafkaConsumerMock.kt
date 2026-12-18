@@ -28,7 +28,8 @@ fun <ConsumerRecordValue> mockKafkaConsumer(
             topicPartition to listOf(
                 consumerRecord,
             )
-        )
+        ),
+        emptyMap(),
     )
     every { mockConsumer.commitSync() } returns Unit
 

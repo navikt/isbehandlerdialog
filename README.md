@@ -19,7 +19,7 @@ Applikasjon for dialog mellom veileder og behandler i sykefraværsoppfølgingen.
 
 #### Requirements
 
-* JDK 21
+* JDK 25
 
 ### Build
 

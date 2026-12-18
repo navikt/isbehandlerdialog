@@ -109,7 +109,7 @@ class PdfGenClient(
         val documentComponents: List<DocumentComponentDTO>,
     ) {
         companion object {
-            private val formatter = DateTimeFormatter.ofPattern("dd. MMMM yyyy", Locale("no", "NO"))
+            private val formatter = DateTimeFormatter.ofPattern("dd. MMMM yyyy", Locale.of("no", "NO"))
 
             fun create(
                 mottakerNavn: String,
