@@ -21,6 +21,8 @@ import java.time.Duration
 import java.time.OffsetDateTime
 import java.util.*
 
+private const val NUMBER_OF_MONTHS = 2L
+
 class LegeerklaringConsumer(
     private val transactionManager: ITransactionManager,
     private val meldingRepository: IMeldingRepository,
@@ -125,13 +127,19 @@ class LegeerklaringConsumer(
         vedleggIds: List<String>,
         transaction: ITransaction,
     ) {
-        val utgaaende = meldingRepository.getUtgaendeMeldingerWithType(
+        val utgaaendeList = meldingRepository.getUtgaendeMeldingerWithType(
             meldingType = Melding.MeldingType.FORESPORSEL_PASIENT_LEGEERKLARING,
             arbeidstakerPersonIdent = legeerklaring.personNrPasient,
             connection = transaction.connection,
-        ).lastOrNull()
+        )
+        val latestUtgaaendeFraBehandler = utgaaendeList.findLast {
+            it.behandlerPersonIdent == legeerklaring.personNrLege &&
+                it.tidspunkt > OffsetDateTime.now().minusMonths(NUMBER_OF_MONTHS)
+        }
 
-        if (utgaaende != null && utgaaende.tidspunkt > OffsetDateTime.now().minusMonths(2)) {
+        val utgaaende = latestUtgaaendeFraBehandler ?: utgaaendeList.lastOrNull()
+
+        if (utgaaende != null && utgaaende.tidspunkt > OffsetDateTime.now().minusMonths(NUMBER_OF_MONTHS)) {
             val pdfVedlegg = getPDFVedlegg(legeerklaring, vedleggIds)
             val melding = meldingService.createMeldingFraBehandler(
                 meldingFraBehandler = legeerklaring.toMeldingFraBehandler(
