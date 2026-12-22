@@ -7,6 +7,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import no.nav.syfo.domain.Melding
+import no.nav.syfo.domain.PersonIdent
 import no.nav.syfo.infrastructure.kafka.domain.KafkaLegeerklaeringMessage
 import no.nav.syfo.infrastructure.kafka.domain.Status
 import no.nav.syfo.infrastructure.kafka.domain.ValidationResult
@@ -217,6 +218,53 @@ class KafkaLegeerklaringFraBehandlerConsumerTest {
         assertEquals(expectedMeldingTekst, pSvar.tekst)
         val vedlegg = meldingRepository.getVedlegg(pSvar.uuid, 0)
         assertArrayEquals(UserConstants.PDF_LEGEERKLARING, vedlegg!!.pdf)
+    }
+
+    @Test
+    fun `Should match legeerklaring to latest recent melding sent to same behandler`() = runTest {
+        val meldingTilSameBehandler = defaultMeldingTilBehandler.copy(
+            arbeidstakerPersonIdent = personIdent,
+            behandlerPersonIdent = behandlerPersonIdent,
+            behandlerNavn = behandlerNavn,
+            type = Melding.MeldingType.FORESPORSEL_PASIENT_LEGEERKLARING,
+        )
+        val createdMeldingTilSameBehandler = meldingRepository.createMeldingTilBehandler(
+            meldingTilBehandler = meldingTilSameBehandler,
+            pdf = byteArrayOf(),
+        )
+        meldingRepository.createMeldingTilBehandler(
+            meldingTilBehandler = meldingTilSameBehandler.copy(
+                uuid = UUID.randomUUID(),
+                conversationRef = UUID.randomUUID(),
+                behandlerPersonIdent = PersonIdent("11111111111"),
+                behandlerNavn = "Annen lege",
+            ),
+            pdf = byteArrayOf(),
+        )
+        val legeerklaring = generateKafkaLegeerklaringFraBehandlerDTO(
+            behandlerPersonIdent = behandlerPersonIdent,
+            behandlerNavn = behandlerNavn,
+            personIdent = personIdent,
+            conversationRef = null,
+        )
+        val kafkaLegeerklaring = KafkaLegeerklaeringMessage(
+            legeerklaeringObjectId = legeerklaring.msgId,
+            validationResult = ValidationResult(Status.OK),
+            vedlegg = emptyList(),
+        )
+        every { blob.getContent() } returns configuredJacksonMapper().writeValueAsBytes(legeerklaring)
+        every { storage.get(bucketName, legeerklaring.msgId) } returns blob
+        val mockConsumer = mockKafkaConsumer(kafkaLegeerklaring, LEGEERKLARING_TOPIC)
+
+        legeerklaringConsumer.pollAndProcessRecords(
+            consumer = mockConsumer,
+        )
+
+        verify(exactly = 1) { mockConsumer.commitSync() }
+
+        val pSvar = meldingRepository.getMeldingerForArbeidstaker(personIdent).last()
+        assertEquals(createdMeldingTilSameBehandler.uuid, pSvar.parentRef)
+        assertEquals(createdMeldingTilSameBehandler.conversationRef, pSvar.conversationRef)
     }
 
     @Test
